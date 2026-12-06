@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F7FA">
+
+    <LinearLayout
+        android:id="@+id/main"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Déclarer un objet"
+            android:textColor="#172B4D"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:paddingBottom="18dp" />
+
+        <EditText
+            android:id="@+id/editTitre"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nom de l’objet"
+            android:inputType="textCapSentences" />
+
+        <EditText
+            android:id="@+id/editDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Description (couleur, détails...)"
+            android:inputType="textCapSentences|textMultiLine"
+            android:minLines="2" />
+
+        <EditText
+            android:id="@+id/editLieu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Lieu (bibliothèque, cafétéria...)"
+            android:inputType="textCapSentences" />
+
+        <Spinner
+            android:id="@+id/spinnerType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <Button
+            android:id="@+id/btnEnregistrer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Publier l’annonce" />
+
+    </LinearLayout>
+</ScrollView>
