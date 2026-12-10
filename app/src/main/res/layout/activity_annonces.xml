@@ -16,10 +16,54 @@
         android:textStyle="bold"
         android:paddingBottom="16dp" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnMenu"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Menu" />
+
+        <Button
+            android:id="@+id/btnNouvelleAnnonce"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Ajouter" />
+
+        <Button
+            android:id="@+id/btnApi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Charger API" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/progressChargement"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/texteEtat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tes annonces enregistrées apparaîtront ici. Appuie sur une annonce pour la modifier ou la supprimer."
+        android:textColor="#596579"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp" />
+
     <ListView
         android:id="@+id/listeAnnonces"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:divider="#D9DEE8"
         android:dividerHeight="1dp" />
 

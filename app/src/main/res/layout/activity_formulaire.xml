@@ -49,6 +49,20 @@
             android:layout_marginTop="12dp" />
 
         <Button
+            android:id="@+id/btnPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Prendre une photo" />
+
+        <ImageView
+            android:id="@+id/previewPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="150dp"
+            android:contentDescription="Photo de l’objet"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/btnEnregistrer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
