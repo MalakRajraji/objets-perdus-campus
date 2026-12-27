@@ -3,12 +3,15 @@ package ma.emsi.objetsperduscampus;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.PopupMenu;
@@ -25,6 +28,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 
 public class AnnoncesActivity extends AppCompatActivity {
@@ -52,7 +56,7 @@ public class AnnoncesActivity extends AppCompatActivity {
         liste.setAdapter(adaptateur);
         btnAjouter.setOnClickListener(v -> startActivity(
                 new Intent(this, FormulaireActivity.class)));
-        btnApi.setOnClickListener(v -> chargerDepuisApi());
+        btnApi.setOnClickListener(v -> demanderLieu());
         btnMenu.setOnClickListener(this::afficherMenu);
         liste.setOnItemClickListener((parent, view, position, rowId) -> afficherActions(position));
         rechargerAnnonces();
@@ -102,10 +106,30 @@ public class AnnoncesActivity extends AppCompatActivity {
                     } else if ("Partager".equals(action)) {
                         partager(lignes.get(position));
                     } else {
-                        new AlertDialog.Builder(this).setMessage(lignes.get(position))
-                                .setPositiveButton("Fermer", null).show();
+                        voirAnnonce(id, lignes.get(position));
                     }
                 }).show();
+    }
+
+    private void voirAnnonce(long id, String texte) {
+        AlertDialog.Builder dialogue = new AlertDialog.Builder(this)
+                .setTitle("Détail de l’annonce").setMessage(texte)
+                .setPositiveButton("Fermer", null);
+        if (id > 0) {
+            try (Cursor cursor = base.obtenir(id)) {
+                if (cursor.moveToFirst()) {
+                    byte[] photo = cursor.getBlob(cursor.getColumnIndexOrThrow(AnnonceDbHelper.COL_PHOTO));
+                    if (photo != null && photo.length > 0) {
+                        ImageView image = new ImageView(this);
+                        image.setAdjustViewBounds(true);
+                        image.setImageBitmap(BitmapFactory.decodeByteArray(photo, 0, photo.length));
+                        image.setContentDescription("Photo de l’objet");
+                        dialogue.setView(image);
+                    }
+                }
+            }
+        }
+        dialogue.show();
     }
 
     private void confirmerSuppression(long id) {
@@ -148,14 +172,29 @@ public class AnnoncesActivity extends AppCompatActivity {
         menu.show();
     }
 
-    private void chargerDepuisApi() {
+    private void demanderLieu() {
+        EditText saisie = new EditText(this);
+        saisie.setSingleLine(true);
+        saisie.setHint("Ex. bibliothèque Casablanca");
+        new AlertDialog.Builder(this).setTitle("Chercher un lieu")
+                .setMessage("Recherche dans OpenStreetMap. Indique une ville pour préciser.")
+                .setView(saisie).setNegativeButton("Annuler", null)
+                .setPositiveButton("Chercher", (dialog, which) -> {
+                    String recherche = saisie.getText().toString().trim();
+                    if (!recherche.isEmpty()) chargerDepuisApi(recherche);
+                }).show();
+    }
+
+    private void chargerDepuisApi(String recherche) {
         progress.setVisibility(ProgressBar.VISIBLE);
         new Thread(() -> {
             HttpURLConnection connexion = null;
             try {
-                URL url = new URL("https://jsonplaceholder.typicode.com/posts?_limit=5");
+                URL url = new URL("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q="
+                        + URLEncoder.encode(recherche, "UTF-8"));
                 connexion = (HttpURLConnection) url.openConnection();
                 connexion.setRequestMethod("GET");
+                connexion.setRequestProperty("User-Agent", "ObjetsPerdusCampus/1.0 (Android; student project)");
                 connexion.setConnectTimeout(10000);
                 connexion.setReadTimeout(10000);
                 if (connexion.getResponseCode() != HttpURLConnection.HTTP_OK) {
@@ -171,23 +210,27 @@ public class AnnoncesActivity extends AppCompatActivity {
                 ArrayList<String> distant = new ArrayList<>();
                 for (int i = 0; i < tableau.length(); i++) {
                     JSONObject objet = tableau.getJSONObject(i);
-                    distant.add("EXEMPLE API — " + objet.optString("title") +
-                            "\nDonnée de démonstration téléchargée (JSON)");
+                    distant.add(objet.optString("display_name"));
                 }
                 runOnUiThread(() -> {
-                    for (String item : distant) {
-                        lignes.add(item);
-                        ids.add(-1L);
-                    }
-                    adaptateur.notifyDataSetChanged();
-                    texteEtat.setText("Annonces locales et exemples téléchargés depuis l’API REST.");
+                    if (isFinishing() || isDestroyed()) return;
                     progress.setVisibility(ProgressBar.GONE);
-                    Toast.makeText(this, distant.size() + " éléments reçus de l’API", Toast.LENGTH_SHORT).show();
+                    if (distant.isEmpty()) {
+                        Toast.makeText(this, "Aucun lieu trouvé", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    new AlertDialog.Builder(this).setTitle("Lieux · © OpenStreetMap contributors")
+                            .setItems(distant.toArray(new String[0]), (dialog, which) -> {
+                                Intent intent = new Intent(this, FormulaireActivity.class);
+                                intent.putExtra("lieu_suggere", distant.get(which));
+                                startActivity(intent);
+                            }).setNegativeButton("Fermer", null).show();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     progress.setVisibility(ProgressBar.GONE);
-                    Toast.makeText(this, "Échec réseau : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    if (!isFinishing() && !isDestroyed())
+                        Toast.makeText(this, "Recherche indisponible. Vérifie la connexion.", Toast.LENGTH_LONG).show();
                 });
             } finally {
                 if (connexion != null) connexion.disconnect();

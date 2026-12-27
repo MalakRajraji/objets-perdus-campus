@@ -2,6 +2,8 @@ package ma.emsi.objetsperduscampus;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.ArrayAdapter;
@@ -12,6 +14,7 @@ import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import java.io.ByteArrayOutputStream;
 
 public class FormulaireActivity extends AppCompatActivity {
     private EditText editTitre, editDescription, editLieu;
@@ -19,6 +22,7 @@ public class FormulaireActivity extends AppCompatActivity {
     private ImageView previewPhoto;
     private AnnonceDbHelper base;
     private long annonceId = -1;
+    private byte[] photo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +48,12 @@ public class FormulaireActivity extends AppCompatActivity {
         if (annonceId != -1) {
             chargerAnnonceAModifier();
             btnEnregistrer.setText("Enregistrer les modifications");
+        } else if (savedInstanceState == null) {
+            editLieu.setText(getIntent().getStringExtra("lieu_suggere"));
+        }
+        if (savedInstanceState != null && savedInstanceState.containsKey("photo")) {
+            photo = savedInstanceState.getByteArray("photo");
+            afficherPhoto();
         }
 
         btnPhoto.setOnClickListener(v -> ouvrirCamera());
@@ -58,8 +68,23 @@ public class FormulaireActivity extends AppCompatActivity {
                 editLieu.setText(cursor.getString(cursor.getColumnIndexOrThrow(AnnonceDbHelper.COL_LIEU)));
                 String type = cursor.getString(cursor.getColumnIndexOrThrow(AnnonceDbHelper.COL_TYPE));
                 spinnerType.setSelection("Trouvé".equals(type) ? 1 : 0);
+                photo = cursor.getBlob(cursor.getColumnIndexOrThrow(AnnonceDbHelper.COL_PHOTO));
+                afficherPhoto();
             }
         }
+    }
+
+    private void afficherPhoto() {
+        if (photo != null && photo.length > 0) {
+            previewPhoto.setImageBitmap(BitmapFactory.decodeByteArray(photo, 0, photo.length));
+            previewPhoto.setVisibility(ImageView.VISIBLE);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (photo != null) state.putByteArray("photo", photo);
     }
 
     private void ouvrirCamera() {
@@ -77,8 +102,10 @@ public class FormulaireActivity extends AppCompatActivity {
         if (requestCode == 42 && resultCode == RESULT_OK && data != null && data.getExtras() != null) {
             Object image = data.getExtras().get("data");
             if (image instanceof android.graphics.Bitmap) {
-                previewPhoto.setImageBitmap((android.graphics.Bitmap) image);
-                previewPhoto.setVisibility(ImageView.VISIBLE);
+                ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+                ((Bitmap) image).compress(Bitmap.CompressFormat.JPEG, 85, sortie);
+                photo = sortie.toByteArray();
+                afficherPhoto();
             }
         }
     }
@@ -94,8 +121,8 @@ public class FormulaireActivity extends AppCompatActivity {
 
         String type = spinnerType.getSelectedItem().toString();
         long resultat = annonceId == -1
-                ? base.ajouter(type, titre, description, lieu)
-                : base.modifier(annonceId, type, titre, description, lieu);
+                ? base.ajouter(type, titre, description, lieu, photo)
+                : base.modifier(annonceId, type, titre, description, lieu, photo);
 
         if (resultat != -1 && resultat != 0) {
             Intent notification = new Intent(AnnonceReceiver.ACTION_ANNONCE_MODIFIEE);
